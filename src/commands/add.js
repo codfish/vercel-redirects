@@ -35,21 +35,17 @@ async function add(destination, source, options = {}) {
   const cwd = path.dirname(vercelConfigPath);
   vercelConfig.redirects = vercelConfig.redirects || [];
 
-  validateUniqueness(source, vercelConfig.redirects);
+  const sourcePath = source || (await shorten(destination));
+  const normalizedSource = sourcePath.startsWith('/') ? sourcePath : `/${sourcePath}`;
+  validateUniqueness(normalizedSource, vercelConfig.redirects);
 
   if (config.autoPush) {
     console.log('Syncing repo...');
     await gitPull(cwd);
   }
 
-  // generate a short url if no source was provided
-  if (!source) {
-    // eslint-disable-next-line no-param-reassign
-    source = await shorten(destination);
-  }
-
   const redirect = {
-    source,
+    source: normalizedSource,
     destination,
     statusCode: options.statusCode,
   };
@@ -59,11 +55,13 @@ async function add(destination, source, options = {}) {
   await writeVercelConfig(vercelConfig, vercelConfigPath);
 
   console.log('Redirect added successfully.');
-  console.log(`  > ${chalk.green(source)} now redirects to ${chalk.green(destination)}\n`);
+  console.log(
+    `  > ${chalk.green(normalizedSource)} now redirects to ${chalk.green(destination)}\n`,
+  );
 
   if (config.autoPush) {
     console.log('Deploying new redirect...');
-    await gitCommitAndPush(cwd, `feat: new redirect, ${source} -> ${destination}`);
+    await gitCommitAndPush(cwd, `feat: new redirect, ${normalizedSource} -> ${destination}`);
   }
 
   return redirect;

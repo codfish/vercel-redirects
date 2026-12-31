@@ -87,6 +87,8 @@ Options:
 
 #### Simple
 
+A source without a leading slash is treated as a path. For example, `docs` and `/docs` both create the source `/docs`.
+
 ```sh
 vercel-redirects add /destination-url /source-url
 vercel-redirects /destination-url /source-url
